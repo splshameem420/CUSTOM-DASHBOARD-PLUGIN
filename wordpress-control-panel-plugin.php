@@ -4,6 +4,10 @@
  * Description: Connects this WordPress site to your local Master Admin Panel using signed (HMAC) requests.
  * Version: 2.2
  * Author: AKASH MIA
+ * License: MIT
+ * License URI: https://opensource.org/licenses/MIT
+ * Text Domain: wpmc
+ * Author URI: akashmiaofficial.icu
  */
 
 if (!defined('ABSPATH')) exit;
