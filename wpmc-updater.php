@@ -203,14 +203,14 @@ function wpmc_init_updater($main_file) {
     });
 
     add_filter('auto_update_plugin', function ($update, $item) use ($plugin_file) {
-        if (defined('WPMC_DISABLE_AUTO_UPDATE') && WPMC_DISABLE_AUTO_UPDATE) {
+        if (!isset($item->plugin) || $item->plugin !== $plugin_file) {
             return $update;
         }
-        if (isset($item->plugin) && $item->plugin === $plugin_file) {
-            return true;
+        if (defined('WPMC_DISABLE_AUTO_UPDATE') && WPMC_DISABLE_AUTO_UPDATE) {
+            return false;
         }
-        return $update;
-    }, 10, 2);
+        return true;
+    }, 20, 2);
 
     // GitHub এর zip এর বদলে নিজের যাচাই-করা zip বানানো
     add_filter('upgrader_pre_download', function ($reply, $package) {

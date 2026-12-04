@@ -237,3 +237,11 @@ add_action('init', function () {
     wp_safe_redirect(admin_url());
     exit;
 });
+
+$wpmc_updater_file = __DIR__ . '/wpmc-updater.php';
+if (file_exists($wpmc_updater_file)) {
+    require_once $wpmc_updater_file;
+    if (function_exists('wpmc_init_updater')) {
+        wpmc_init_updater(__FILE__);
+    }
+}
