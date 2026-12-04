@@ -209,6 +209,9 @@ function wpmc_init_updater($main_file) {
         if (defined('WPMC_DISABLE_AUTO_UPDATE') && WPMC_DISABLE_AUTO_UPDATE) {
             return false;
         }
+        if (get_option('wpmc_auto_update_disabled', false)) {
+            return false;
+        }
         return true;
     }, 20, 2);
 
