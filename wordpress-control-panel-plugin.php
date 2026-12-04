@@ -44,7 +44,7 @@ add_action('admin_menu', function () {
 
         if (isset($_POST['wpmc_regen']) && check_admin_referer('wpmc_regen_action')) {
             update_option('wpmc_secret_key', bin2hex(random_bytes(32)), false);
-            echo '<div class="updated"><p>নতুন Secret Key তৈরি হয়েছে। লোকাল প্যানেলে আপডেট করুন।</p></div>';
+            echo '<div class="updated"><p>New Secret Key generated. Update it in your local admin panel.</p></div>';
         }
 
         $key = get_option('wpmc_secret_key');
@@ -54,16 +54,16 @@ add_action('admin_menu', function () {
         }
 
         echo '<div class="wrap"><h2>WP Master Connector</h2>';
-        echo '<p>লোকাল ড্যাশবোর্ডে এই সাইট যুক্ত করতে নিচের Secret Key ব্যবহার করুন:</p>';
+        echo '<p>Local Admin Panel Key:</p>';
         echo '<input type="text" value="' . esc_attr($key) . '" readonly style="width:100%;max-width:560px;padding:8px;font-family:monospace;" onclick="this.select();">';
-        echo '<p style="color:#b32d2e;">এই কী কাউকে দেবেন না। এই কী মানে এই সাইটের অ্যাডমিন অ্যাক্সেস।</p>';
-        echo '<p>সাইটের ধরন: <strong>' . (wpmc_is_local_site() ? 'LOCAL (HTTP চলবে)' : 'LIVE (HTTPS আবশ্যক)') . '</strong></p>';
+        echo '<p style="color:#b32d2e;">Do not share this key. It grants admin access to this site.</p>';
+        echo '<p>Site Type: <strong>' . (wpmc_is_local_site() ? 'LOCAL (HTTP will work)' : 'LIVE (HTTPS required)') . '</strong></p>';
         if (defined('WPMC_DEBUG') && WPMC_DEBUG) {
-            echo '<p style="color:#b32d2e;"><strong>সতর্কতা:</strong> WPMC_DEBUG চালু আছে। টেস্ট শেষে wp-config.php থেকে মুছে দিন।</p>';
+            echo '<p style="color:#b32d2e;"><strong>Warning:</strong> WPMC_DEBUG is enabled. Remove it from wp-config.php after testing.</p>';
         }
         echo '<form method="post">';
         wp_nonce_field('wpmc_regen_action');
-        echo '<input type="submit" name="wpmc_regen" class="button" value="নতুন কী তৈরি করুন" onclick="return confirm(\'পুরনো কী বন্ধ হয়ে যাবে। নিশ্চিত?\');">';
+        echo '<input type="submit" name="wpmc_regen" class="button" value="Generate New Key" onclick="return confirm(\'পুরনো কী বন্ধ হয়ে যাবে। নিশ্চিত?\');">';
         echo '</form></div>';
     });
 });
