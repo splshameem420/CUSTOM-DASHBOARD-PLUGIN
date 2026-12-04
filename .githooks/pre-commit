@@ -1,0 +1,3 @@
+#!/bin/sh
+"/c/Users/akash/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win32/php.exe" -c "/c/Users/akash/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win32/php.ini" -d extension_dir="/c/Users/akash/AppData/Roaming/Local/lightning-services/php-8.2.29+0/bin/win32/ext" tools/sign.php || { echo "Commit বাতিল: sign ব্যর্থ হয়েছে"; exit 1; }
+git add manifest.json manifest.sig

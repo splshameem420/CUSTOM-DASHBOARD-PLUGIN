@@ -1,0 +1,4 @@
+*.php text eol=lf
+.githooks/* text eol=lf
+manifest.json -text
+manifest.sig -text
