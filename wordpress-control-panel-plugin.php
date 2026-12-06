@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Master Connector (Secure)
  * Description: Connects this WordPress site to your local Master Admin Panel using signed (HMAC) requests.
- * Version: 2.2
+ * Version: 2.3
  * Author: AKASH MIA
  * License: MIT
  * License URI: https://opensource.org/licenses/MIT
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) exit;
 
 /*
  * wp-config.php তে (প্রয়োজনে, "That's all, stop editing!" লাইনের আগে):
- *   define('WPMC_DEBUG', true);       // ব্যর্থতার আসল কারণ দেখাবে (টেস্ট শেষে মুছে দিন)
+ *    define('WPMC_DEBUG', true);      // ব্যর্থতার আসল কারণ দেখাবে (টেস্ট শেষে মুছে দিন)
  *   define('WPMC_ALLOW_HTTP', true);  // লাইভ সাইটে জোর করে HTTP চালু করতে (ঝুঁকিপূর্ণ, এড়িয়ে চলুন)
  *
  * লোকাল সাইটে (localhost, .local, .test, 192.168.x.x) HTTP আপনা-আপনি চলবে।
@@ -166,24 +166,82 @@ function wpmc_verify_request($request) {
 }
 
 // সাইটের তথ্য
-function wpmc_get_site_status() {
+function wpmc_get_site_status()
+{
     if (!function_exists('get_plugins')) {
         require_once ABSPATH . 'wp-admin/includes/plugin.php';
     }
-    $all_plugins    = get_plugins();
-    $active_plugins = (array) get_option('active_plugins', []);
-    $update_plugins = get_site_transient('update_plugins');
+
+    if (!function_exists('wp_get_theme')) {
+        require_once ABSPATH . 'wp-admin/includes/theme.php';
+    }
+
+    // DB
+    global $wp_db_version;
+    $db_current    = (int) get_option('db_version');
+    $db_target     = (int) $wp_db_version;
+    $db_needs_up   = ($db_current < $db_target);
+
+    // Core Update
+    require_once ABSPATH . 'wp-admin/includes/update.php';
+    $core_updates     = get_core_updates();
+    $core_needs_up    = (!empty($core_updates) && isset($core_updates[0]->response) && $core_updates[0]->response !== 'latest');
+    $latest_wp_ver    = $core_needs_up && !empty($core_updates[0]->current) ? (string) $core_updates[0]->current : get_bloginfo('version');
+
+    // Plugin
+    $all_plugins      = get_plugins();
+    $active_plugins   = (array) get_option('active_plugins', []);
+    $update_plugins   = get_site_transient('update_plugins');
+    $plugin_updates   = (is_object($update_plugins) && isset($update_plugins->response)) ? count($update_plugins->response) : 0;
+
+    // Theme
+    $update_themes    = get_site_transient('update_themes');
+    $active_theme     = wp_get_theme();
+    $parent_theme     = $active_theme->parent();
+    $theme_updates    = (is_object($update_themes) && isset($update_themes->response)) ? count($update_themes->response) : 0;
+
+    // Posts count
+    $post_counts      = wp_count_posts('post');
+    $published_posts  = isset($post_counts->publish) ? (int) $post_counts->publish : 0;
+    $draft_posts      = isset($post_counts->draft) ? (int) $post_counts->draft : 0;
+    $pending_posts    = isset($post_counts->pending) ? (int) $post_counts->pending : 0;
+    $trash_posts      = isset($post_counts->trash) ? (int) $post_counts->trash : 0;
+
+    $has_any_update   = ($core_needs_up || $db_needs_up || $plugin_updates > 0 || $theme_updates > 0);
 
     return rest_ensure_response([
-        'status'            => 'online',
-        'site_name'         => get_bloginfo('name'),
-        'wp_version'        => get_bloginfo('version'),
-        'php_version'       => phpversion(),
-        'total_posts'       => (int) wp_count_posts()->publish,
-        'total_plugins'     => count($all_plugins),
-        'active_plugins'    => count($active_plugins),
-        'updates_available' => (is_object($update_plugins) && isset($update_plugins->response))
-                                ? count($update_plugins->response) : 0,
+        'status'                  => 'online',
+        'site_name'               => get_bloginfo('name'),
+        'site_url'                => (string) site_url(),
+        'home_url'                => (string) home_url(),
+        'is_local'                => (bool) wpmc_is_local_site(),
+        'ssl_active'              => (bool) is_ssl(),
+        'wp_debug'                => (bool) (defined('WP_DEBUG') && WP_DEBUG),
+        'wp_version'              => get_bloginfo('version'),
+        'latest_wp_version'       => $latest_wp_ver,
+        'core_needs_update'       => $core_needs_up,
+        'php_version'             => phpversion(),
+        'db_version'              => $db_current,
+        'db_target_version'       => $db_target,
+        'db_needs_update'         => $db_needs_up,
+        'active_theme'            => $active_theme->exists() ? (string) $active_theme->get('Name') : '',
+        'parent_theme'            => ($parent_theme && $parent_theme->exists()) ? (string) $parent_theme->get('Name') : '',
+        'theme_stylesheet'        => get_stylesheet(),
+        'theme_version'           => $active_theme->exists() ? (string) $active_theme->get('Version') : '',
+        'theme_updates_available' => $theme_updates,
+        'total_posts'             => $published_posts,
+        'posts_breakdown'         => [
+            'publish' => $published_posts,
+            'draft'   => $draft_posts,
+            'pending' => $pending_posts,
+            'trash'   => $trash_posts,
+        ],
+        'total_plugins'           => count($all_plugins),
+        'active_plugins'          => count($active_plugins),
+        'inactive_plugins'        => max(0, count($all_plugins) - count($active_plugins)),
+        'updates_available'       => $plugin_updates,
+        'has_any_update'          => $has_any_update,
+        'server_time'             => current_time('mysql'),
     ]);
 }
 
